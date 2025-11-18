@@ -65,11 +65,18 @@ export default {
         'gradient-hero': 'var(--gradient-hero)',
         'gradient-card': 'var(--gradient-card)',
         'gradient-accent': 'var(--gradient-accent)',
+        'gradient-cyber': 'var(--gradient-cyber)',
       },
       boxShadow: {
         'soft': 'var(--shadow-soft)',
         'medium': 'var(--shadow-medium)',
         'strong': 'var(--shadow-strong)',
+        'neon': 'var(--shadow-neon)',
+      },
+      colors: {
+        'neon-pink': 'hsl(var(--neon-pink))',
+        'neon-cyan': 'hsl(var(--neon-cyan))',
+        'neon-purple': 'hsl(var(--neon-purple))',
       },
       transitionTimingFunction: {
         'smooth': 'var(--transition-smooth)',
