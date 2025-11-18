@@ -4,11 +4,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Sparkles, Upload, DollarSign, Clock, Users } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useNavigate } from "react-router-dom";
 
 const PostTask = () => {
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+  const [user, setUser] = useState<any>(null);
   const [taskData, setTaskData] = useState({
     title: "",
     description: "",
@@ -17,11 +22,77 @@ const PostTask = () => {
     workers: ""
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    toast.success("Task submitted! AI is breaking it down into micro-tasks...", {
-      icon: <Sparkles className="h-4 w-4" />
+  useEffect(() => {
+    // Check if user is logged in
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!session) {
+        navigate("/auth");
+      } else {
+        setUser(session.user);
+      }
     });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!session) {
+        navigate("/auth");
+      } else {
+        setUser(session.user);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [navigate]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!user) {
+      toast.error("You must be logged in to post tasks");
+      navigate("/auth");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const { error } = await supabase
+        .from('tasks')
+        .insert({
+          user_id: user.id,
+          title: taskData.title,
+          description: taskData.description,
+          budget: parseFloat(taskData.budget),
+          workers_needed: parseInt(taskData.workers),
+          deadline: taskData.deadline ? new Date(taskData.deadline).toISOString() : null,
+          status: 'active',
+          difficulty: 'Medium',
+          category: 'Data Processing',
+          time_estimate: '15 min',
+          tasks_available: parseInt(taskData.workers)
+        });
+
+      if (error) throw error;
+
+      toast.success("Task posted successfully!", {
+        icon: <Sparkles className="h-4 w-4" />
+      });
+
+      // Reset form
+      setTaskData({
+        title: "",
+        description: "",
+        budget: "",
+        deadline: "",
+        workers: ""
+      });
+
+      // Navigate to my tasks
+      navigate("/my-tasks");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to post task");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -122,9 +193,10 @@ const PostTask = () => {
                     type="submit" 
                     className="w-full bg-gradient-accent text-lg shadow-medium transition-all hover:shadow-strong hover:scale-105"
                     size="lg"
+                    disabled={loading}
                   >
                     <Sparkles className="mr-2 h-5 w-5" />
-                    Submit Task for AI Processing
+                    {loading ? "Posting Task..." : "Submit Task for AI Processing"}
                   </Button>
                 </form>
               </Card>

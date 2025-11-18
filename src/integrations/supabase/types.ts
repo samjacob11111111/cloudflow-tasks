@@ -14,7 +14,87 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      profiles: {
+        Row: {
+          created_at: string
+          email: string | null
+          full_name: string | null
+          id: string
+          updated_at: string
+          user_id: string
+          user_type: string | null
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id: string
+          user_type?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id?: string
+          user_type?: string | null
+        }
+        Relationships: []
+      }
+      tasks: {
+        Row: {
+          budget: number
+          category: string | null
+          created_at: string
+          deadline: string | null
+          description: string
+          difficulty: string | null
+          id: string
+          status: string | null
+          tasks_available: number | null
+          time_estimate: string | null
+          title: string
+          updated_at: string
+          user_id: string
+          workers_needed: number
+        }
+        Insert: {
+          budget: number
+          category?: string | null
+          created_at?: string
+          deadline?: string | null
+          description: string
+          difficulty?: string | null
+          id?: string
+          status?: string | null
+          tasks_available?: number | null
+          time_estimate?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+          workers_needed: number
+        }
+        Update: {
+          budget?: number
+          category?: string | null
+          created_at?: string
+          deadline?: string | null
+          description?: string
+          difficulty?: string | null
+          id?: string
+          status?: string | null
+          tasks_available?: number | null
+          time_estimate?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+          workers_needed?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
