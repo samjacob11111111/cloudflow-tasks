@@ -42,7 +42,7 @@ const Auth = () => {
 
     try {
       if (isSignUp) {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -52,7 +52,20 @@ const Auth = () => {
         
         if (error) throw error;
         
-        toast.success("Account created! Please check your email to confirm.");
+        // Create profile for new user
+        if (data.user) {
+          const { error: profileError } = await supabase
+            .from('profiles')
+            .insert({
+              user_id: data.user.id,
+              email: data.user.email,
+              user_type: 'company' // Default to company, can be changed later
+            });
+          
+          if (profileError) console.error('Profile creation error:', profileError);
+        }
+        
+        toast.success("Account created successfully!");
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email,

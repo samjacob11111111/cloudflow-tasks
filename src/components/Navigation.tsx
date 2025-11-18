@@ -22,6 +22,12 @@ export const Navigation = () => {
               Browse Tasks
             </Button>
           </Link>
+          <Link to="/my-tasks">
+            <Button variant="ghost" className="gap-2 hover:bg-primary/10 hover:text-primary transition-all">
+              <Briefcase className="h-4 w-4" />
+              My Tasks
+            </Button>
+          </Link>
           <Link to="/post-task">
             <Button className="gap-2 bg-gradient-accent shadow-medium hover:shadow-neon transition-all">
               Post a Task
