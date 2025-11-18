@@ -1,30 +1,43 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Briefcase, Users } from "lucide-react";
+import { Briefcase, Users, LogIn, UserPlus } from "lucide-react";
 
 export const Navigation = () => {
   return (
-    <nav className="sticky top-0 z-50 border-b border-border/50 bg-background/80 backdrop-blur-lg">
+    <nav className="sticky top-0 z-50 border-b border-primary/20 bg-background/95 backdrop-blur-xl shadow-neon">
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
-        <Link to="/" className="flex items-center gap-2 text-xl font-bold">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-hero">
+        <Link to="/" className="group flex items-center gap-2 text-xl font-bold transition-all hover:scale-105">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-hero shadow-neon transition-all group-hover:shadow-strong">
             <Briefcase className="h-5 w-5 text-primary-foreground" />
           </div>
-          <span className="bg-gradient-to-r from-primary to-primary-dark bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-neon-purple via-primary to-neon-cyan bg-clip-text text-transparent">
             TaskFlow AI
           </span>
         </Link>
         
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <Link to="/browse-tasks">
-            <Button variant="ghost" className="gap-2">
+            <Button variant="ghost" className="gap-2 hover:bg-primary/10 hover:text-primary transition-all">
               <Users className="h-4 w-4" />
               Browse Tasks
             </Button>
           </Link>
           <Link to="/post-task">
-            <Button className="gap-2 bg-gradient-accent">
+            <Button className="gap-2 bg-gradient-accent shadow-medium hover:shadow-neon transition-all">
               Post a Task
+            </Button>
+          </Link>
+          <div className="h-6 w-px bg-border/50 mx-1" />
+          <Link to="/auth">
+            <Button variant="outline" className="gap-2 border-primary/30 hover:bg-primary/10 hover:border-primary transition-all">
+              <LogIn className="h-4 w-4" />
+              Login
+            </Button>
+          </Link>
+          <Link to="/auth?mode=signup">
+            <Button className="gap-2 bg-gradient-hero shadow-medium hover:shadow-neon transition-all">
+              <UserPlus className="h-4 w-4" />
+              Sign Up
             </Button>
           </Link>
         </div>
