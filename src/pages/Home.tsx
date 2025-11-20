@@ -21,7 +21,7 @@ const Home = () => {
             <h1 className="mb-6 text-5xl font-bold leading-tight tracking-tight lg:text-7xl">
               The Future of{" "}
               <span className="bg-gradient-to-r from-primary via-primary-light to-accent bg-clip-text text-transparent">
-                Distributed Work
+                Distributed Work is Here
               </span>
             </h1>
             <p className="mb-10 text-xl text-muted-foreground lg:text-2xl">
