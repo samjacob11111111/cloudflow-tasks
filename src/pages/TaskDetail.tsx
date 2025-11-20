@@ -3,13 +3,20 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Clock, DollarSign, CheckCircle2, ArrowRight, Sparkles } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Clock, DollarSign, CheckCircle2, ArrowRight, Sparkles, Upload, FileCheck } from "lucide-react";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useState } from "react";
 
 const TaskDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [notes, setNotes] = useState("");
+  const [isUploading, setIsUploading] = useState(false);
 
   const task = {
     id: 1,
@@ -41,6 +48,71 @@ const TaskDetail = () => {
       icon: <Sparkles className="h-4 w-4" />
     });
     // In a real app, this would navigate to the actual task interface
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setSelectedFile(e.target.files[0]);
+    }
+  };
+
+  const handleSubmitWork = async () => {
+    if (!selectedFile) {
+      toast.error("Please select a file to upload");
+      return;
+    }
+
+    setIsUploading(true);
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (!user) {
+        toast.error("You must be logged in to submit work");
+        return;
+      }
+
+      // Upload file to storage
+      const fileExt = selectedFile.name.split('.').pop();
+      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('work-submissions')
+        .upload(fileName, selectedFile);
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('work-submissions')
+        .getPublicUrl(fileName);
+
+      // Create submission record
+      const { error: insertError } = await supabase
+        .from('work_submissions')
+        .insert({
+          task_id: id,
+          worker_id: user.id,
+          file_url: publicUrl,
+          file_name: selectedFile.name,
+          notes: notes,
+          status: 'pending'
+        });
+
+      if (insertError) throw insertError;
+
+      toast.success("Work submitted successfully! You'll be notified once it's reviewed.", {
+        icon: <FileCheck className="h-4 w-4" />
+      });
+
+      setSelectedFile(null);
+      setNotes("");
+    } catch (error) {
+      console.error('Error submitting work:', error);
+      toast.error("Failed to submit work. Please try again.");
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   return (
@@ -126,6 +198,66 @@ const TaskDetail = () => {
                 Start Working on This Task
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Button>
+
+              <Card className="border-border/50 bg-gradient-card p-8 shadow-medium">
+                <div className="mb-6 flex items-center gap-3">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10">
+                    <Upload className="h-6 w-6 text-primary" />
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-bold">Submit Completed Work</h2>
+                    <p className="text-sm text-muted-foreground">Upload your finished task file</p>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <label className="mb-2 block text-sm font-medium">
+                      Upload File
+                    </label>
+                    <Input
+                      type="file"
+                      onChange={handleFileChange}
+                      className="cursor-pointer"
+                      disabled={isUploading}
+                    />
+                    {selectedFile && (
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        Selected: {selectedFile.name}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="mb-2 block text-sm font-medium">
+                      Additional Notes (Optional)
+                    </label>
+                    <Textarea
+                      placeholder="Add any notes or comments about your submission..."
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      disabled={isUploading}
+                      rows={4}
+                    />
+                  </div>
+
+                  <Button
+                    onClick={handleSubmitWork}
+                    disabled={!selectedFile || isUploading}
+                    className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
+                    size="lg"
+                  >
+                    {isUploading ? (
+                      <>Uploading...</>
+                    ) : (
+                      <>
+                        <FileCheck className="mr-2 h-5 w-5" />
+                        Submit Work
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </Card>
             </div>
 
             <div className="space-y-6">
