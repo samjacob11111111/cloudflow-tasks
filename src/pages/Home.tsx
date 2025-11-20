@@ -61,25 +61,29 @@ const Home = () => {
                 icon: Upload,
                 title: "Upload Task",
                 description: "Companies submit complex projects with requirements and deadlines",
-                color: "primary"
+                iconBg: "bg-primary/10",
+                iconColor: "text-primary"
               },
               {
                 icon: Cpu,
                 title: "AI Breakdown",
                 description: "Our AI intelligently splits tasks into manageable micro-tasks",
-                color: "primary-light"
+                iconBg: "bg-accent/10",
+                iconColor: "text-accent"
               },
               {
                 icon: Users,
                 title: "Global Workers",
                 description: "Skilled workers worldwide pick and complete micro-tasks instantly",
-                color: "accent"
+                iconBg: "bg-primary/10",
+                iconColor: "text-primary"
               },
               {
                 icon: CheckCircle2,
                 title: "AI Quality Check",
                 description: "Automated quality assurance ensures perfect results every time",
-                color: "primary-dark"
+                iconBg: "bg-accent/10",
+                iconColor: "text-accent"
               }
             ].map((step, index) => (
               <Card 
@@ -87,7 +91,7 @@ const Home = () => {
                 className="group relative overflow-hidden border-border/50 bg-gradient-card p-6 shadow-soft transition-all hover:shadow-medium hover:scale-105"
               >
                 <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-gradient-hero opacity-5 blur-2xl transition-opacity group-hover:opacity-10" />
-                <div className={`mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-${step.color}/10 text-${step.color}`}>
+                <div className={`mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl ${step.iconBg} ${step.iconColor}`}>
                   <step.icon className="h-6 w-6" />
                 </div>
                 <h3 className="mb-2 text-xl font-bold">{step.title}</h3>
