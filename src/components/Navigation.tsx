@@ -1,8 +1,11 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Briefcase, Users, LogIn, UserPlus } from "lucide-react";
+import { Briefcase, Users, LogIn, UserPlus, Shield } from "lucide-react";
+import { useAdminCheck } from "@/hooks/useAdminCheck";
 
 export const Navigation = () => {
+  const { isAdmin } = useAdminCheck();
+  
   return (
     <nav className="sticky top-0 z-50 border-b border-primary/20 bg-background/95 backdrop-blur-xl shadow-neon">
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
@@ -33,6 +36,14 @@ export const Navigation = () => {
               Post a Task
             </Button>
           </Link>
+          {isAdmin && (
+            <Link to="/admin">
+              <Button variant="ghost" className="gap-2 hover:bg-primary/10 hover:text-primary transition-all">
+                <Shield className="h-4 w-4" />
+                Admin
+              </Button>
+            </Link>
+          )}
           <div className="h-6 w-px bg-border/50 mx-1" />
           <Link to="/auth">
             <Button variant="outline" className="gap-2 border-primary/30 hover:bg-primary/10 hover:border-primary transition-all">

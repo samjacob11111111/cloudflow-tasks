@@ -9,6 +9,7 @@ import PostTask from "./pages/PostTask";
 import TaskDetail from "./pages/TaskDetail";
 import MyTasks from "./pages/MyTasks";
 import Auth from "./pages/Auth";
+import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
 import ChatBot from "./components/ChatBot";
 
@@ -27,6 +28,7 @@ const App = () => (
           <Route path="/my-tasks" element={<MyTasks />} />
           <Route path="/task/:id" element={<TaskDetail />} />
           <Route path="/auth" element={<Auth />} />
+          <Route path="/admin" element={<AdminDashboard />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
