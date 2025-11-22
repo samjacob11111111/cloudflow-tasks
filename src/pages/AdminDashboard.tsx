@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
-import { Briefcase, Users, FileCheck, Shield, Trash2, UserPlus } from "lucide-react";
+import { Briefcase, Users, FileCheck, Shield, Trash2, UserPlus, TrendingUp, CheckCircle, Clock, Award } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -21,6 +22,14 @@ const AdminDashboard = () => {
   const [users, setUsers] = useState<any[]>([]);
   const [newUserEmail, setNewUserEmail] = useState("");
   const [newUserRole, setNewUserRole] = useState<"admin" | "moderator" | "user">("user");
+  const [analytics, setAnalytics] = useState({
+    completionRate: 0,
+    avgCompletionTime: 0,
+    approvalRate: 0,
+    topWorkers: [] as any[],
+    tasksByStatus: { active: 0, completed: 0, pending: 0 },
+    submissionsByStatus: { pending: 0, approved: 0, rejected: 0 }
+  });
 
   useEffect(() => {
     if (!adminLoading && !isAdmin) {
@@ -38,6 +47,7 @@ const AdminDashboard = () => {
       fetchStats();
       fetchTasks();
       fetchUsers();
+      fetchAnalytics();
     }
   }, [isAdmin]);
 
@@ -130,6 +140,93 @@ const AdminDashboard = () => {
     }
   };
 
+  const fetchAnalytics = async () => {
+    // Fetch all tasks with their submissions
+    const { data: tasksData } = await supabase
+      .from('tasks')
+      .select('*, work_submissions(*)');
+
+    // Fetch all submissions
+    const { data: submissionsData } = await supabase
+      .from('work_submissions')
+      .select('*');
+
+    // Fetch all profiles
+    const { data: profilesData } = await supabase
+      .from('profiles')
+      .select('*');
+
+    if (tasksData) {
+      // Calculate task status breakdown
+      const tasksByStatus = {
+        active: tasksData.filter(t => t.status === 'active').length,
+        completed: tasksData.filter(t => t.status === 'completed').length,
+        pending: tasksData.filter(t => t.status === 'pending').length,
+      };
+
+      // Calculate completion rate
+      const totalTasks = tasksData.length;
+      const completedTasks = tasksByStatus.completed;
+      const completionRate = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
+
+      setAnalytics(prev => ({
+        ...prev,
+        completionRate: Math.round(completionRate),
+        tasksByStatus
+      }));
+    }
+
+    if (submissionsData && profilesData) {
+      // Calculate submission status breakdown
+      const submissionsByStatus = {
+        pending: submissionsData.filter(s => s.status === 'pending').length,
+        approved: submissionsData.filter(s => s.status === 'approved').length,
+        rejected: submissionsData.filter(s => s.status === 'rejected').length,
+      };
+
+      // Calculate approval rate
+      const totalReviewed = submissionsByStatus.approved + submissionsByStatus.rejected;
+      const approvalRate = totalReviewed > 0 
+        ? (submissionsByStatus.approved / totalReviewed) * 100 
+        : 0;
+
+      // Create a map of profiles for quick lookup
+      const profileMap = profilesData.reduce((acc: any, profile) => {
+        acc[profile.user_id] = profile;
+        return acc;
+      }, {});
+
+      // Calculate top workers by approved submissions
+      const workerStats = submissionsData.reduce((acc: any, sub) => {
+        if (sub.status === 'approved') {
+          const workerId = sub.worker_id;
+          if (!acc[workerId]) {
+            const profile = profileMap[workerId];
+            acc[workerId] = {
+              worker_id: workerId,
+              name: profile?.full_name || profile?.email || 'Unknown',
+              approvedCount: 0,
+              totalEarnings: 0
+            };
+          }
+          acc[workerId].approvedCount += 1;
+        }
+        return acc;
+      }, {});
+
+      const topWorkers = Object.values(workerStats)
+        .sort((a: any, b: any) => b.approvedCount - a.approvedCount)
+        .slice(0, 5);
+
+      setAnalytics(prev => ({
+        ...prev,
+        approvalRate: Math.round(approvalRate),
+        submissionsByStatus,
+        topWorkers
+      }));
+    }
+  };
+
   const handleDeleteTask = async (taskId: string) => {
     const { error } = await supabase
       .from('tasks')
@@ -148,6 +245,7 @@ const AdminDashboard = () => {
       });
       fetchTasks();
       fetchStats();
+      fetchAnalytics();
     }
   };
 
@@ -217,8 +315,193 @@ const AdminDashboard = () => {
           </Card>
         </div>
 
-        {/* Recent Tasks */}
-        <Card className="mb-8 border-primary/20">
+        {/* Analytics Dashboard */}
+        <Tabs defaultValue="analytics" className="mb-8">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="analytics">Analytics</TabsTrigger>
+            <TabsTrigger value="tasks">Recent Tasks</TabsTrigger>
+            <TabsTrigger value="users">User Management</TabsTrigger>
+          </TabsList>
+
+          {/* Analytics Tab */}
+          <TabsContent value="analytics" className="space-y-6">
+            {/* Key Metrics */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <Card className="border-primary/20">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium flex items-center gap-2">
+                    <TrendingUp className="h-4 w-4 text-primary" />
+                    Completion Rate
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-3xl font-bold text-primary">{analytics.completionRate}%</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {analytics.tasksByStatus.completed} of {Object.values(analytics.tasksByStatus).reduce((a, b) => a + b, 0)} tasks
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card className="border-primary/20">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium flex items-center gap-2">
+                    <CheckCircle className="h-4 w-4 text-green-500" />
+                    Approval Rate
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-3xl font-bold text-green-500">{analytics.approvalRate}%</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {analytics.submissionsByStatus.approved} approved submissions
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card className="border-primary/20">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-yellow-500" />
+                    Pending Review
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-3xl font-bold text-yellow-500">{analytics.submissionsByStatus.pending}</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Submissions awaiting review
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card className="border-primary/20">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium flex items-center gap-2">
+                    <Briefcase className="h-4 w-4 text-blue-500" />
+                    Active Tasks
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-3xl font-bold text-blue-500">{analytics.tasksByStatus.active}</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Currently available
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Task Status Breakdown */}
+            <Card className="border-primary/20">
+              <CardHeader>
+                <CardTitle>Task Status Overview</CardTitle>
+                <CardDescription>Distribution of tasks across different statuses</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="h-3 w-3 rounded-full bg-green-500" />
+                      <span className="text-sm font-medium">Completed</span>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <span className="text-2xl font-bold">{analytics.tasksByStatus.completed}</span>
+                      <div className="w-48 h-2 bg-muted rounded-full overflow-hidden">
+                        <div 
+                          className="h-full bg-green-500 transition-all"
+                          style={{ 
+                            width: `${Object.values(analytics.tasksByStatus).reduce((a, b) => a + b, 0) > 0 
+                              ? (analytics.tasksByStatus.completed / Object.values(analytics.tasksByStatus).reduce((a, b) => a + b, 0)) * 100 
+                              : 0}%` 
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="h-3 w-3 rounded-full bg-blue-500" />
+                      <span className="text-sm font-medium">Active</span>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <span className="text-2xl font-bold">{analytics.tasksByStatus.active}</span>
+                      <div className="w-48 h-2 bg-muted rounded-full overflow-hidden">
+                        <div 
+                          className="h-full bg-blue-500 transition-all"
+                          style={{ 
+                            width: `${Object.values(analytics.tasksByStatus).reduce((a, b) => a + b, 0) > 0 
+                              ? (analytics.tasksByStatus.active / Object.values(analytics.tasksByStatus).reduce((a, b) => a + b, 0)) * 100 
+                              : 0}%` 
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="h-3 w-3 rounded-full bg-yellow-500" />
+                      <span className="text-sm font-medium">Pending</span>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <span className="text-2xl font-bold">{analytics.tasksByStatus.pending}</span>
+                      <div className="w-48 h-2 bg-muted rounded-full overflow-hidden">
+                        <div 
+                          className="h-full bg-yellow-500 transition-all"
+                          style={{ 
+                            width: `${Object.values(analytics.tasksByStatus).reduce((a, b) => a + b, 0) > 0 
+                              ? (analytics.tasksByStatus.pending / Object.values(analytics.tasksByStatus).reduce((a, b) => a + b, 0)) * 100 
+                              : 0}%` 
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Top Workers */}
+            <Card className="border-primary/20">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Award className="h-5 w-5 text-yellow-500" />
+                  Top Performing Workers
+                </CardTitle>
+                <CardDescription>Workers with the most approved submissions</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {analytics.topWorkers.length > 0 ? (
+                    analytics.topWorkers.map((worker: any, index: number) => (
+                      <div key={worker.worker_id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50 border border-border/50">
+                        <div className="flex items-center gap-3">
+                          <div className={`flex h-8 w-8 items-center justify-center rounded-full ${
+                            index === 0 ? 'bg-yellow-500/20 text-yellow-500' :
+                            index === 1 ? 'bg-gray-400/20 text-gray-400' :
+                            index === 2 ? 'bg-orange-500/20 text-orange-500' :
+                            'bg-primary/10 text-primary'
+                          }`}>
+                            #{index + 1}
+                          </div>
+                          <div>
+                            <p className="font-semibold">{worker.name}</p>
+                            <p className="text-sm text-muted-foreground">{worker.approvedCount} approved submissions</p>
+                          </div>
+                        </div>
+                        <Badge variant="secondary" className="gap-1">
+                          <CheckCircle className="h-3 w-3" />
+                          {worker.approvedCount}
+                        </Badge>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-center text-muted-foreground py-4">No worker data available yet</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Recent Tasks Tab */}
+          <TabsContent value="tasks">
+            <Card className="border-primary/20">
           <CardHeader>
             <CardTitle>Recent Tasks</CardTitle>
             <CardDescription>Last 10 tasks posted on the platform</CardDescription>
@@ -250,10 +533,12 @@ const AdminDashboard = () => {
               ))}
             </div>
           </CardContent>
-        </Card>
+            </Card>
+          </TabsContent>
 
-        {/* User Role Management */}
-        <Card className="border-primary/20">
+          {/* User Management Tab */}
+          <TabsContent value="users">
+            <Card className="border-primary/20">
           <CardHeader>
             <CardTitle>User Role Management</CardTitle>
             <CardDescription>Manage user roles and permissions</CardDescription>
@@ -298,7 +583,9 @@ const AdminDashboard = () => {
               ))}
             </div>
           </CardContent>
-        </Card>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );
