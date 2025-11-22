@@ -1,10 +1,33 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Briefcase, Users, LogIn, UserPlus, Shield } from "lucide-react";
+import { Briefcase, Users, LogIn, UserPlus, Shield, LogOut } from "lucide-react";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
+import { supabase } from "@/integrations/supabase/client";
+import { useState, useEffect } from "react";
+import { toast } from "sonner";
 
 export const Navigation = () => {
   const { isAdmin } = useAdminCheck();
+  const navigate = useNavigate();
+  const [user, setUser] = useState<any>(null);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    toast.success("Logged out successfully");
+    navigate("/");
+  };
   
   return (
     <nav className="sticky top-0 z-50 border-b border-primary/20 bg-background/95 backdrop-blur-xl shadow-neon">
@@ -45,18 +68,31 @@ export const Navigation = () => {
             </Link>
           )}
           <div className="h-6 w-px bg-border/50 mx-1" />
-          <Link to="/auth">
-            <Button variant="outline" className="gap-2 border-primary/30 hover:bg-primary/10 hover:border-primary transition-all">
-              <LogIn className="h-4 w-4" />
-              Login
+          {user ? (
+            <Button 
+              onClick={handleLogout}
+              variant="outline" 
+              className="gap-2 border-primary/30 hover:bg-primary/10 hover:border-primary transition-all"
+            >
+              <LogOut className="h-4 w-4" />
+              Logout
             </Button>
-          </Link>
-          <Link to="/auth?mode=signup">
-            <Button className="gap-2 bg-gradient-hero shadow-medium hover:shadow-neon transition-all">
-              <UserPlus className="h-4 w-4" />
-              Sign Up
-            </Button>
-          </Link>
+          ) : (
+            <>
+              <Link to="/auth">
+                <Button variant="outline" className="gap-2 border-primary/30 hover:bg-primary/10 hover:border-primary transition-all">
+                  <LogIn className="h-4 w-4" />
+                  Login
+                </Button>
+              </Link>
+              <Link to="/auth?mode=signup">
+                <Button className="gap-2 bg-gradient-hero shadow-medium hover:shadow-neon transition-all">
+                  <UserPlus className="h-4 w-4" />
+                  Sign Up
+                </Button>
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </nav>
