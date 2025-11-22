@@ -153,7 +153,7 @@ const ChatBot = () => {
 
       {/* Chat Window */}
       {isOpen && (
-        <Card className="fixed bottom-6 right-6 w-96 h-[500px] shadow-elegant flex flex-col overflow-hidden">
+        <Card className="fixed bottom-6 right-6 w-96 h-[500px] shadow-elegant flex flex-col overflow-hidden bg-white">
           {/* Header */}
           <div className="bg-gradient-primary p-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
